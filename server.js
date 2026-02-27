@@ -1,4 +1,5 @@
 require('dotenv').config();
+const path = require('path');
 const express = require('express');
 const line = require('@line/bot-sdk');
 const { classifyReport, DOMAIN_EMOJI } = require('./ai-classifier');
@@ -26,7 +27,7 @@ initializeSheets();
 const lineMiddleware = line.middleware(lineConfig);
 
 // Serve static files (dashboard)
-app.use(express.static('public'));
+app.use(express.static(path.join(__dirname, 'public')));
 
 // Line webhook endpoint — uses Line middleware
 app.post('/webhook', lineMiddleware, async (req, res) => {
@@ -365,29 +366,35 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// Start server
-app.listen(PORT, () => {
-  console.log('\n═══════════════════════════════════════════════');
-  console.log('🏙️  SMART & SAFE CITY — Live Demo System');
-  console.log('═══════════════════════════════════════════════');
-  console.log(`🚀 Server running on http://localhost:${PORT}`);
-  console.log(`📊 Dashboard: http://localhost:${PORT}`);
-  console.log(`🔗 Webhook: http://localhost:${PORT}/webhook`);
-  console.log(`🧪 Simulation API: http://localhost:${PORT}/api/simulate`);
-  console.log('═══════════════════════════════════════════════\n');
+// Start server if not running on Vercel (or export for Vercel)
+if (process.env.VERCEL !== '1') {
+  app.listen(PORT, () => {
+    console.log('\n═══════════════════════════════════════════════');
+    console.log('🏙️  SMART & SAFE CITY — Live Demo System');
+    console.log('═══════════════════════════════════════════════');
+    console.log(`🚀 Server running on http://localhost:${PORT}`);
+    console.log(`📊 Dashboard: http://localhost:${PORT}`);
+    console.log(`🔗 Webhook: http://localhost:${PORT}/webhook`);
+    console.log(`🧪 Simulation API: http://localhost:${PORT}/api/simulate`);
+    console.log('═══════════════════════════════════════════════\n');
 
-  // Check configuration
-  if (!process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_API_KEY === 'sk-ant-xxxxx') {
-    console.log('⚠️  WARNING: ANTHROPIC_API_KEY not configured');
-  } else {
-    console.log('✅ Claude AI configured');
-  }
+    // Check configuration
+    if (!process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_API_KEY === 'sk-ant-xxxxx') {
+      console.log('⚠️  WARNING: ANTHROPIC_API_KEY not configured');
+    } else {
+      console.log('✅ Claude AI configured');
+    }
 
-  if (!process.env.LINE_CHANNEL_SECRET || process.env.LINE_CHANNEL_SECRET === 'xxxxx') {
-    console.log('⚠️  WARNING: Line Bot not configured (simulation mode only)');
-  } else {
-    console.log('✅ Line Bot configured');
-  }
+    if (!process.env.LINE_CHANNEL_SECRET || process.env.LINE_CHANNEL_SECRET === 'xxxxx') {
+      console.log('⚠️  WARNING: Line Bot not configured (simulation mode only)');
+    } else {
+      console.log('✅ Line Bot configured');
+    }
 
-  console.log('\n💡 TIP: Use the dashboard Simulation Panel to test without Line\n');
-});
+    console.log('\n💡 TIP: Use the dashboard Simulation Panel to test without Line\n');
+  });
+}
+
+// Export for Vercel serverless deployment
+module.exports = app;
+
